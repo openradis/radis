@@ -1,0 +1,239 @@
+{
+  "suite": "emission-cache-control",
+  "spec": "delivery-profile v0.1, RFC 9111, RFC 9213",
+  "cases": [
+    {
+      "id": "cc-01-public-no-ttls",
+      "name": "public, no TTLs",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        }
+      },
+      "expect": {
+        "Cache-Control": "public"
+      }
+    },
+    {
+      "id": "cc-02-private-no-ttls",
+      "name": "private, no TTLs",
+      "policy": {
+        "cache": {
+          "audience": "private"
+        }
+      },
+      "expect": {
+        "Cache-Control": "private"
+      }
+    },
+    {
+      "id": "cc-03-no-store",
+      "name": "no_store",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "no_store": true
+        }
+      },
+      "expect": {
+        "Cache-Control": "no-store"
+      }
+    },
+    {
+      "id": "cc-04-fresh-for-equal-ttls",
+      "name": "public equal TTLs (same wire result as fresh_for)",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 300,
+          "shared_ttl_secs": 300
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=300"
+      }
+    },
+    {
+      "id": "cc-05-browser-shared-split",
+      "name": "browser+shared split",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 30,
+          "shared_ttl_secs": 600
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=30",
+        "CDN-Cache-Control": "max-age=600"
+      }
+    },
+    {
+      "id": "cc-06-private-with-shared-split",
+      "name": "private with shared split (CDN may cache what browsers must not)",
+      "policy": {
+        "cache": {
+          "audience": "private",
+          "shared_ttl_secs": 600
+        }
+      },
+      "expect": {
+        "Cache-Control": "private",
+        "CDN-Cache-Control": "max-age=600"
+      }
+    },
+    {
+      "id": "cc-07-shared-ttl-only-no-browser-ttl",
+      "name": "shared_ttl only, no browser_ttl",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "shared_ttl_secs": 120
+        }
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "CDN-Cache-Control": "max-age=120"
+      }
+    },
+    {
+      "id": "cc-08-stale-while-revalidate",
+      "name": "stale-while-revalidate",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 30,
+          "stale_while_revalidate_secs": 300
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=30, stale-while-revalidate=300"
+      }
+    },
+    {
+      "id": "cc-09-stale-if-error",
+      "name": "stale-if-error",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 30,
+          "stale_if_error_secs": 86400
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=30, stale-if-error=86400"
+      }
+    },
+    {
+      "id": "cc-10-must-revalidate",
+      "name": "must_revalidate",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 60,
+          "must_revalidate": true
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=60, must-revalidate"
+      }
+    },
+    {
+      "id": "cc-11-immutable",
+      "name": "immutable",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 31536000,
+          "immutable": true
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=31536000, immutable"
+      }
+    },
+    {
+      "id": "cc-12-combination-all-directives",
+      "name": "combination: all directives",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 30,
+          "shared_ttl_secs": 600,
+          "must_revalidate": true,
+          "immutable": true,
+          "stale_while_revalidate_secs": 300,
+          "stale_if_error_secs": 604800
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=30, must-revalidate, immutable, stale-while-revalidate=300, stale-if-error=604800",
+        "CDN-Cache-Control": "max-age=600, must-revalidate, stale-while-revalidate=300, stale-if-error=604800"
+      }
+    },
+    {
+      "id": "cc-13-shared-split-with-stale-while-revalidate",
+      "name": "shared split + stale-while-revalidate (self-contained CDN-Cache-Control, spec §3.2.1)",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 30,
+          "shared_ttl_secs": 600,
+          "stale_while_revalidate_secs": 120
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=30, stale-while-revalidate=120",
+        "CDN-Cache-Control": "max-age=600, stale-while-revalidate=120"
+      }
+    },
+    {
+      "id": "cc-14-shared-split-with-both-stale-directives",
+      "name": "shared split + stale-while-revalidate + stale-if-error (self-contained CDN-Cache-Control, spec §3.2.1)",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 30,
+          "shared_ttl_secs": 600,
+          "stale_while_revalidate_secs": 120,
+          "stale_if_error_secs": 43200
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=30, stale-while-revalidate=120, stale-if-error=43200",
+        "CDN-Cache-Control": "max-age=600, stale-while-revalidate=120, stale-if-error=43200"
+      }
+    },
+    {
+      "id": "cc-15-private-equal-explicit-ttls",
+      "name": "private with equal explicit browser/shared TTLs still permits targeted storage",
+      "policy": {
+        "cache": {
+          "audience": "private",
+          "browser_ttl_secs": 30,
+          "shared_ttl_secs": 30
+        }
+      },
+      "expect": {
+        "Cache-Control": "private, max-age=30",
+        "CDN-Cache-Control": "max-age=30"
+      }
+    },
+    {
+      "id": "cc-16-shared-must-revalidate",
+      "name": "targeted policy preserves must-revalidate without stale windows",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "browser_ttl_secs": 30,
+          "shared_ttl_secs": 600,
+          "must_revalidate": true
+        }
+      },
+      "expect": {
+        "Cache-Control": "public, max-age=30, must-revalidate",
+        "CDN-Cache-Control": "max-age=600, must-revalidate"
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+[package]
+name = "fullstack-postgres"
+version = "0.1.0"
+description = "RADIS durability slice: Axum + SQLx + Postgres + Askama with a transactional invalidation outbox"
+publish = false
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+radis-core.workspace = true
+radis-http.workspace = true
+radis-tower = { workspace = true, features = ["axum"] }
+
+axum = "0.8"
+# Templates use built-in defaults; no askama.toml configuration is needed.
+askama = { version = "0.16", default-features = false, features = ["derive", "std", "urlencode"] }
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "time",
+    "sync",
+    "signal",
+] }
+serde = { version = "1", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
+
+# `macros` is enabled for exactly one macro: `sqlx::migrate!`, which lives
+# behind that feature in sqlx 0.9. Every *query* in this crate is a
+# runtime-checked `sqlx::query`/`query_as` with bound parameters — never
+# `query!`/`query_as!` — so the workspace builds with no `DATABASE_URL` and
+# no checked-in `.sqlx` metadata. `tests/structure.rs` fails if a
+# compile-time query macro is ever introduced. See README, "Runtime-checked
+# queries only".
+sqlx = { version = "0.9", default-features = false, features = [
+    "runtime-tokio",
+    "tls-rustls",
+    "postgres",
+    "macros",
+    "migrate",
+] }
+
+# The relay's HTTP client — the *only* HTTP client in this example, and it
+# lives on the delivery side of the seam. Nothing in `mutation` or `outbox`
+# can reach it. See README, "Why no network call can happen inside the
+# transaction".
+reqwest = { version = "0.13", default-features = false, features = [
+    "rustls",
+    "rustls-native-certs",
+] }
+
+[dev-dependencies]
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_code = "forbid"

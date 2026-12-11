@@ -1,0 +1,27 @@
+[package]
+name = "radis-tower"
+version = "0.1.0"
+description = "Tower layer and response ergonomics for the RADIS delivery contract"
+readme = "README.md"
+keywords = ["http", "cache", "tower", "axum", "middleware"]
+categories = ["caching", "web-programming", "web-programming::http-server"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
+
+[features]
+axum = ["dep:axum-core"]
+
+[dependencies]
+radis-core.workspace = true
+radis-http.workspace = true
+http = "1.1"
+tower = { version = "0.5", features = ["util"] }
+axum-core = { version = "0.5", optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt"] }

@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/openradis/radis-spec/main/conformance/schema/composite-report.schema.json",
+  "title": "RADIS conformance: composite Consumer Profile 0.1 report",
+  "description": "Shape of a composite evidence document for spec/delivery-profile.md §8.5. This is self-attested evidence, not a third automated verifier: it lets a human or CI check, from one document, that both required halves of the named 'RADIS Consumer Profile 0.1' claim (parsing-groups.json in full, and the required behavioral scenarios) ran against the same implementation build. No tool in this project can produce or verify this document from outside the implementation under test. Self-contained: no $ref to any other schema file.",
+  "type": "object",
+  "required": [
+    "implementation",
+    "artifact_set",
+    "behavioral",
+    "static_parsing",
+    "same_build_attestation",
+    "timestamp"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "implementation": {
+      "type": "object",
+      "description": "The consumer implementation the report is about, named so a reader can tell it apart from any other build without cross-referencing another document.",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Implementation or product name, e.g. \"radis-edge\" or \"acme-cache\"."
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Release version or build identifier of the implementation under test."
+        },
+        "commit": {
+          "type": "string",
+          "minLength": 1,
+          "description": "OPTIONAL source commit (or equivalent immutable build reference), when version alone does not pin exact source."
+        }
+      }
+    },
+    "artifact_set": {
+      "type": "object",
+      "description": "Which published conformance artifact set this report was evaluated against (spec §8.5).",
+      "required": ["identifier"],
+      "additionalProperties": false,
+      "properties": {
+        "identifier": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The radis-spec release tag (e.g. \"v0.1.0\") once one exists, or the artifact-set digest (\"sha256:<64 hex chars>\") computed per spec §8.5, until then."
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$",
+          "description": "OPTIONAL when identifier is already a digest; REQUIRED in effect when identifier is a release tag, so the report is exact even though a tag name (e.g. \"0.1\") has covered more than one additive artifact set over time (spec §8.5)."
+        }
+      }
+    },
+    "behavioral": {
+      "type": "object",
+      "description": "Result of §8.4 condition 2: every required scenario in conformance/behavior/, from an independent runner.",
+      "required": ["runner", "verdict", "passed", "required"],
+      "additionalProperties": false,
+      "properties": {
+        "runner": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The runner that produced this result, e.g. \"radis-check 0.1.3\" or a named reimplementation and its version."
+        },
+        "verdict": {
+          "type": "string",
+          "enum": ["PASS", "FAIL", "INCOMPLETE"],
+          "description": "As defined in conformance/behavior/README.md's verdict table. Only PASS can contribute to a profile claim."
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Count of required scenarios that passed."
+        },
+        "required": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Count of required scenarios in the artifact set named by artifact_set — the denominator, not a filtered subset (spec §8.4 condition 2)."
+        },
+        "report_ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "OPTIONAL pointer (URL, file path, or CI run identifier) to the full behavioral runner output backing this summary."
+        }
+      }
+    },
+    "static_parsing": {
+      "type": "object",
+      "description": "Result of §8.4 condition 1: every case in parsing-groups.json, executed through the implementation's own parser via an implementation-specific adapter (spec §8.5(b)).",
+      "required": [
+        "adapter_description",
+        "cases_run",
+        "cases_passed",
+        "failures"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "adapter_description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Short description of how parsing-groups.json cases were fed to the implementation's own parser and how outcomes were compared (see conformance/README.md's adapter sketch)."
+        },
+        "cases_run": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of parsing-groups.json cases actually executed. A profile claim requires this to equal the case count in the named artifact set (46, at the artifact set this schema shipped with)."
+        },
+        "cases_passed": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Number of those cases that passed, per spec §8.3's definition of a parsing-case pass."
+        },
+        "failures": {
+          "type": "array",
+          "description": "Case ids (Appendix A's \"id\" field) that did not pass. Empty for a passing profile claim.",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "same_build_attestation": {
+      "type": "object",
+      "description": "Spec §8.4 condition 3 and §8.5(c): a statement that behavioral and static_parsing ran against the same implementation build and effective configuration.",
+      "required": ["asserted", "how"],
+      "additionalProperties": false,
+      "properties": {
+        "asserted": {
+          "type": "boolean",
+          "description": "Whether the reporter attests that both halves ran against the same build and configuration. A profile claim requires this to be true."
+        },
+        "how": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Free-text description of what ties the two halves to one build, e.g. \"both runs executed in the same CI job against the binary built at commit <sha>, before any config change\"."
+        }
+      }
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 timestamp for when this report was produced."
+    }
+  }
+}

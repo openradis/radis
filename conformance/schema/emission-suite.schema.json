@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/openradis/radis-spec/main/conformance/schema/emission-suite.schema.json",
+  "title": "RADIS conformance: emission suite",
+  "description": "Shape of an emission-suite vector file (emission-cache-control.json, emission-cache-groups.json, emission-vendor.json). Self-contained: no $ref to any other schema file. Mirrors spec/delivery-profile.md Appendix A, which is the authoritative prose description of this shape; this schema is a machine-checkable restatement of it, not a separate source of truth.",
+  "type": "object",
+  "required": ["suite", "spec", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "suite": {
+      "type": "string",
+      "enum": ["emission-cache-control", "emission-cache-groups", "emission-vendor"]
+    },
+    "spec": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Citation string, e.g. \"delivery-profile v0.1, RFC 9111, RFC 9213\"."
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/emissionCase" }
+    }
+  },
+  "if": {
+    "properties": { "suite": { "const": "emission-vendor" } },
+    "required": ["suite"]
+  },
+  "then": {},
+  "else": {
+    "properties": {
+      "cases": {
+        "items": {
+          "not": {
+            "anyOf": [
+              { "required": ["compat"] },
+              { "required": ["compat_check"] }
+            ]
+          }
+        }
+      }
+    },
+    "description": "\"compat\" and \"compat_check\" belong to the vendor-compatibility suite only: a core suite's expected bytes and strict portability result must not depend on a vendor profile. Also enforced by conformance/validate.py, which names the offending case."
+  },
+  "$defs": {
+    "emissionCase": {
+      "type": "object",
+      "required": ["id", "name", "policy", "expect"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "description": "Stable, unique (across every suite in conformance/), kebab-case, prefixed by suite, e.g. \"cc-01-public-no-ttls\"."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable case label. Not guaranteed stable across revisions; use \"id\" as the machine key."
+        },
+        "policy": { "$ref": "#/$defs/deliveryPolicy" },
+        "compat": {
+          "type": "array",
+          "description": "Vendor-compatibility suite only. Which Compatibility profiles to request for this case.",
+          "items": {
+            "type": "string",
+            "enum": ["CloudflareCacheTag", "FastlySurrogateKey", "VarnishXkey"]
+          }
+        },
+        "compat_check": {
+          "type": "object",
+          "description": "Vendor-compatibility suite only. Expected strict Compatibility::check result for each named profile; distinct from best-effort header emission.",
+          "propertyNames": {
+            "enum": ["CloudflareCacheTag", "FastlySurrogateKey", "VarnishXkey"]
+          },
+          "additionalProperties": { "type": "boolean" }
+        },
+        "expect": {
+          "type": "object",
+          "description": "Exactly the set of headers (from the set the profile defines) that MUST be present, with these exact values. Any header this profile defines that is not a key here MUST be absent from the emitted output (spec §8.3).",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "deliveryPolicy": {
+      "type": "object",
+      "required": ["cache"],
+      "additionalProperties": false,
+      "properties": {
+        "cache": { "$ref": "#/$defs/cachePolicy" },
+        "groups": {
+          "type": "array",
+          "description": "Raw group name strings, NOT pre-escaped as sf-strings. Default [].",
+          "items": { "type": "string" }
+        },
+        "invalidates": {
+          "type": "array",
+          "description": "Same shape as \"groups\"; feeds Cache-Group-Invalidation instead of Cache-Groups. Default [].",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "cachePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "audience": {
+          "type": "string",
+          "enum": ["public", "private"],
+          "description": "REQUIRED unless no_store is true."
+        },
+        "no_store": {
+          "type": "boolean",
+          "description": "Default false. When true, every other \"cache\" field is ignored by the emitter (spec §3.1 rule 1)."
+        },
+        "browser_ttl_secs": { "type": "integer", "minimum": 0 },
+        "shared_ttl_secs": { "type": "integer", "minimum": 0 },
+        "stale_while_revalidate_secs": { "type": "integer", "minimum": 0 },
+        "stale_if_error_secs": { "type": "integer", "minimum": 0 },
+        "must_revalidate": { "type": "boolean" },
+        "immutable": { "type": "boolean" }
+      },
+      "if": {
+        "properties": { "no_store": { "const": true } },
+        "required": ["no_store"]
+      },
+      "then": {},
+      "else": {
+        "required": ["audience"]
+      }
+    }
+  }
+}

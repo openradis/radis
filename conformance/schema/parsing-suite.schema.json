@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/openradis/radis-spec/main/conformance/schema/parsing-suite.schema.json",
+  "title": "RADIS conformance: parsing suite",
+  "description": "Shape of the parsing-suite vector file (parsing-groups.json). Self-contained: no $ref to any other schema file. Mirrors spec/delivery-profile.md Appendix A, which is the authoritative prose description of this shape; this schema is a machine-checkable restatement of it, not a separate source of truth.",
+  "type": "object",
+  "required": ["suite", "spec", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "suite": {
+      "type": "string",
+      "const": "parsing-groups"
+    },
+    "spec": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Citation string, e.g. \"delivery-profile v0.1, RFC 9875, RFC 9651\"."
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/parsingCase" }
+    }
+  },
+  "$defs": {
+    "parsingCase": {
+      "type": "object",
+      "required": ["id", "name", "header"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+          "description": "Stable, unique (across every suite in conformance/), kebab-case, prefixed by suite, e.g. \"pg-01-single-valid-group\"."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable case label. Not guaranteed stable across revisions; use \"id\" as the machine key."
+        },
+        "header": {
+          "type": "string",
+          "description": "Raw Cache-Groups / Cache-Group-Invalidation field value to parse. May be the empty string (see the \"empty header value\" case)."
+        },
+        "expect_groups": {
+          "type": "array",
+          "description": "Present on success cases: the exact ordered list the parser must produce. Mutually exclusive with expect_error.",
+          "items": { "type": "string" }
+        },
+        "expect_error": {
+          "const": true,
+          "description": "Present on failure cases. Mutually exclusive with expect_groups."
+        }
+      },
+      "oneOf": [
+        {
+          "required": ["expect_groups"],
+          "not": { "required": ["expect_error"] }
+        },
+        {
+          "required": ["expect_error"],
+          "not": { "required": ["expect_groups"] }
+        }
+      ]
+    }
+  }
+}

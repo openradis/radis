@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  deny:
+    name: deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2
+        with:
+          command: check
+          arguments: --all-features --locked
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Check public API documentation with default features
+        run: cargo doc --workspace --no-deps --locked
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+      - name: Check public API documentation with all features
+        run: cargo doc --workspace --all-features --no-deps --locked
+        env:
+          RUSTDOCFLAGS: "-D warnings"
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      # Runs the whole workspace, including the conformance runner under
+      # crates/radis-http (against the vectors vendored in conformance/ —
+      # canonical home openradis/radis-spec) and examples/fullstack-postgres.
+      # That example's Postgres-backed tests skip themselves, loudly, without
+      # DATABASE_URL; its two edge-backed tests skip themselves, loudly,
+      # without RADIS_EDGE_BIN and without a radis-edge crate to build in
+      # this workspace (there is none here — it lives in openradis/radis-edge).
+      # See examples/fullstack-postgres/tests/support/mod.rs.
+      - name: Check root and packaged conformance vectors agree
+        run: |
+          for vector in parsing-groups emission-cache-control emission-cache-groups emission-vendor; do
+            cmp "conformance/$vector.json" "crates/radis-http/tests/conformance/$vector.json"
+          done
+      - run: cargo test --workspace --locked
+
+  msrv:
+    name: msrv (1.85.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          toolchain: 1.85.0
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      # Only the three published libraries carry the MSRV promise; the
+      # examples track stable, same as everyone consuming the crates.
+      - run: cargo check --locked -p radis-core -p radis-http -p radis-tower
+
+  durability-postgres:
+    name: durability (postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: radis
+          POSTGRES_PASSWORD: radis
+          POSTGRES_DB: radis
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U radis -d radis -q"
+          --health-interval 1s
+          --health-timeout 3s
+          --health-retries 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
+      # examples/fullstack-postgres: transaction/outbox atomicity, plus the
+      # one durability test that needs Postgres but not a running edge (an
+      # unreachable edge leaves the intent pending with a diagnosis). The two
+      # tests that also need a real radis-edge child process still skip here
+      # — there is no radis-edge crate in this repo and RADIS_EDGE_BIN is not
+      # set — so this job covers everything Postgres-backed short of that.
+      # A full-durability job, exercising those two against a released
+      # radis-edge via RADIS_EDGE_BIN, gets wired up post-launch once
+      # openradis/radis-edge has a tagged release to fetch a binary from.
+      - run: cargo test --locked -p fullstack-postgres
+        env:
+          DATABASE_URL: postgres://radis:radis@127.0.0.1:5432/radis
+
+  dependency-review:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0

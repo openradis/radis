@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/radis-core",
+    "crates/radis-http",
+    "crates/radis-tower",
+    "examples/axum-site",
+    "examples/fullstack-postgres",
+]
+
+[workspace.package]
+edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/openradis/radis"
+rust-version = "1.85"
+
+[workspace.dependencies]
+radis-core = { path = "crates/radis-core", version = "0.1.0" }
+radis-http = { path = "crates/radis-http", version = "0.1.0" }
+radis-tower = { path = "crates/radis-tower", version = "0.1.0" }

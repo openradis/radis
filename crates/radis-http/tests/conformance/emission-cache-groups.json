@@ -1,0 +1,277 @@
+{
+  "suite": "emission-cache-groups",
+  "spec": "delivery-profile v0.1, RFC 9875, RFC 9651",
+  "cases": [
+    {
+      "id": "cg-01-single-group",
+      "name": "single group",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "article:42"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"article:42\""
+      }
+    },
+    {
+      "id": "cg-02-multiple-groups",
+      "name": "multiple groups",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "article:42",
+          "articles:index"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"article:42\", \"articles:index\""
+      }
+    },
+    {
+      "id": "cg-03-quoting-special-characters",
+      "name": "quoting of special characters (embedded quote and backslash)",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "weird\"name\\path"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"weird\\\"name\\\\path\""
+      }
+    },
+    {
+      "id": "cg-04-32-groups-compliance-floor",
+      "name": "32 groups (RFC 9875 compliance floor)",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "g:0",
+          "g:1",
+          "g:2",
+          "g:3",
+          "g:4",
+          "g:5",
+          "g:6",
+          "g:7",
+          "g:8",
+          "g:9",
+          "g:10",
+          "g:11",
+          "g:12",
+          "g:13",
+          "g:14",
+          "g:15",
+          "g:16",
+          "g:17",
+          "g:18",
+          "g:19",
+          "g:20",
+          "g:21",
+          "g:22",
+          "g:23",
+          "g:24",
+          "g:25",
+          "g:26",
+          "g:27",
+          "g:28",
+          "g:29",
+          "g:30",
+          "g:31"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"g:0\", \"g:1\", \"g:2\", \"g:3\", \"g:4\", \"g:5\", \"g:6\", \"g:7\", \"g:8\", \"g:9\", \"g:10\", \"g:11\", \"g:12\", \"g:13\", \"g:14\", \"g:15\", \"g:16\", \"g:17\", \"g:18\", \"g:19\", \"g:20\", \"g:21\", \"g:22\", \"g:23\", \"g:24\", \"g:25\", \"g:26\", \"g:27\", \"g:28\", \"g:29\", \"g:30\", \"g:31\""
+      }
+    },
+    {
+      "id": "cg-05-32-char-group-name-floor",
+      "name": "group name at exactly 32 octets (RFC 9875 compliance floor)",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "category:electronics:fridge:0000"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"category:electronics:fridge:0000\""
+      }
+    },
+    {
+      "id": "cg-06-no-store-suppresses-cache-groups",
+      "name": "no_store suppresses Cache-Groups",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "no_store": true
+        },
+        "groups": [
+          "article:42"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "no-store"
+      }
+    },
+    {
+      "id": "cg-07-invalidates-produces-cache-group-invalidation",
+      "name": "invalidates produces Cache-Group-Invalidation",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "invalidates": [
+          "article:42"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Group-Invalidation": "\"article:42\""
+      }
+    },
+    {
+      "id": "cg-08-no-store-suppresses-cache-groups-but-not-cache-group-invalidation",
+      "name": "no_store suppresses Cache-Groups but not Cache-Group-Invalidation",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "no_store": true
+        },
+        "groups": [
+          "article:42"
+        ],
+        "invalidates": [
+          "article:42"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "no-store",
+        "Cache-Group-Invalidation": "\"article:42\""
+      }
+    },
+    {
+      "id": "cg-09-empty-groups-array-emits-no-cache-groups-header",
+      "name": "empty groups array emits no Cache-Groups header",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": []
+      },
+      "expect": {
+        "Cache-Control": "public"
+      }
+    },
+    {
+      "id": "cg-10-exact-compliance-floor-32-groups-of-32-octets",
+      "name": "exactly the compliance floor: 32 groups of 32 octets each",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "app:entity:000000000000000000000",
+          "app:entity:000000000000000000001",
+          "app:entity:000000000000000000002",
+          "app:entity:000000000000000000003",
+          "app:entity:000000000000000000004",
+          "app:entity:000000000000000000005",
+          "app:entity:000000000000000000006",
+          "app:entity:000000000000000000007",
+          "app:entity:000000000000000000008",
+          "app:entity:000000000000000000009",
+          "app:entity:000000000000000000010",
+          "app:entity:000000000000000000011",
+          "app:entity:000000000000000000012",
+          "app:entity:000000000000000000013",
+          "app:entity:000000000000000000014",
+          "app:entity:000000000000000000015",
+          "app:entity:000000000000000000016",
+          "app:entity:000000000000000000017",
+          "app:entity:000000000000000000018",
+          "app:entity:000000000000000000019",
+          "app:entity:000000000000000000020",
+          "app:entity:000000000000000000021",
+          "app:entity:000000000000000000022",
+          "app:entity:000000000000000000023",
+          "app:entity:000000000000000000024",
+          "app:entity:000000000000000000025",
+          "app:entity:000000000000000000026",
+          "app:entity:000000000000000000027",
+          "app:entity:000000000000000000028",
+          "app:entity:000000000000000000029",
+          "app:entity:000000000000000000030",
+          "app:entity:000000000000000000031"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"app:entity:000000000000000000000\", \"app:entity:000000000000000000001\", \"app:entity:000000000000000000002\", \"app:entity:000000000000000000003\", \"app:entity:000000000000000000004\", \"app:entity:000000000000000000005\", \"app:entity:000000000000000000006\", \"app:entity:000000000000000000007\", \"app:entity:000000000000000000008\", \"app:entity:000000000000000000009\", \"app:entity:000000000000000000010\", \"app:entity:000000000000000000011\", \"app:entity:000000000000000000012\", \"app:entity:000000000000000000013\", \"app:entity:000000000000000000014\", \"app:entity:000000000000000000015\", \"app:entity:000000000000000000016\", \"app:entity:000000000000000000017\", \"app:entity:000000000000000000018\", \"app:entity:000000000000000000019\", \"app:entity:000000000000000000020\", \"app:entity:000000000000000000021\", \"app:entity:000000000000000000022\", \"app:entity:000000000000000000023\", \"app:entity:000000000000000000024\", \"app:entity:000000000000000000025\", \"app:entity:000000000000000000026\", \"app:entity:000000000000000000027\", \"app:entity:000000000000000000028\", \"app:entity:000000000000000000029\", \"app:entity:000000000000000000030\", \"app:entity:000000000000000000031\""
+      }
+    },
+    {
+      "id": "cg-12-compliance-floor-applies-to-cache-group-invalidation-too",
+      "name": "the compliance floor applies to Cache-Group-Invalidation as well",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "invalidates": [
+          "app:entity:000000000000000000000",
+          "app:entity:000000000000000000001",
+          "app:entity:000000000000000000002",
+          "app:entity:000000000000000000003",
+          "app:entity:000000000000000000004",
+          "app:entity:000000000000000000005",
+          "app:entity:000000000000000000006",
+          "app:entity:000000000000000000007",
+          "app:entity:000000000000000000008",
+          "app:entity:000000000000000000009",
+          "app:entity:000000000000000000010",
+          "app:entity:000000000000000000011",
+          "app:entity:000000000000000000012",
+          "app:entity:000000000000000000013",
+          "app:entity:000000000000000000014",
+          "app:entity:000000000000000000015",
+          "app:entity:000000000000000000016",
+          "app:entity:000000000000000000017",
+          "app:entity:000000000000000000018",
+          "app:entity:000000000000000000019",
+          "app:entity:000000000000000000020",
+          "app:entity:000000000000000000021",
+          "app:entity:000000000000000000022",
+          "app:entity:000000000000000000023",
+          "app:entity:000000000000000000024",
+          "app:entity:000000000000000000025",
+          "app:entity:000000000000000000026",
+          "app:entity:000000000000000000027",
+          "app:entity:000000000000000000028",
+          "app:entity:000000000000000000029",
+          "app:entity:000000000000000000030",
+          "app:entity:000000000000000000031"
+        ]
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Group-Invalidation": "\"app:entity:000000000000000000000\", \"app:entity:000000000000000000001\", \"app:entity:000000000000000000002\", \"app:entity:000000000000000000003\", \"app:entity:000000000000000000004\", \"app:entity:000000000000000000005\", \"app:entity:000000000000000000006\", \"app:entity:000000000000000000007\", \"app:entity:000000000000000000008\", \"app:entity:000000000000000000009\", \"app:entity:000000000000000000010\", \"app:entity:000000000000000000011\", \"app:entity:000000000000000000012\", \"app:entity:000000000000000000013\", \"app:entity:000000000000000000014\", \"app:entity:000000000000000000015\", \"app:entity:000000000000000000016\", \"app:entity:000000000000000000017\", \"app:entity:000000000000000000018\", \"app:entity:000000000000000000019\", \"app:entity:000000000000000000020\", \"app:entity:000000000000000000021\", \"app:entity:000000000000000000022\", \"app:entity:000000000000000000023\", \"app:entity:000000000000000000024\", \"app:entity:000000000000000000025\", \"app:entity:000000000000000000026\", \"app:entity:000000000000000000027\", \"app:entity:000000000000000000028\", \"app:entity:000000000000000000029\", \"app:entity:000000000000000000030\", \"app:entity:000000000000000000031\""
+      }
+    }
+  ]
+}

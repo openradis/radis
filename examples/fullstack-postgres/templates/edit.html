@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Edit: {{ article.title }}</title>
+<h1>Edit article {{ article.id }}</h1>
+<form method="post" action="/article/{{ article.id }}/edit">
+  <p><label>title <input name="title" value="{{ article.title }}"></label></p>
+  <p><label>body <textarea name="body" rows="6" cols="60">{{ article.body }}</textarea></label></p>
+  <p><button type="submit">save</button></p>
+</form>
+<p><a href="/article/{{ article.id }}">back</a></p>

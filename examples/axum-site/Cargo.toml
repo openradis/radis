@@ -1,0 +1,17 @@
+[package]
+name = "axum-site"
+version = "0.1.0"
+publish = false
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+radis-core.workspace = true
+radis-http.workspace = true
+radis-tower = { workspace = true, features = ["axum"] }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

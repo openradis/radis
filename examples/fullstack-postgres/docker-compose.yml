@@ -1,0 +1,37 @@
+# Postgres, and nothing else.
+#
+# The application, the relay and radis-edge all run from `cargo run` on the
+# host — this file exists so the example has a database, not so it has a
+# deployment story. Adding the app here would hide the thing the example is
+# about (one process, one transaction, one commit) behind a compose graph.
+#
+# A named volume rather than tmpfs, on purpose: an example about durability
+# should not quietly keep its database in RAM. `docker compose down -v`
+# resets it.
+
+name: radis-fullstack-postgres
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: radis
+      POSTGRES_PASSWORD: radis
+      POSTGRES_DB: radis
+    ports:
+      # Bound to loopback: this is a demo database with a demo password.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # `pg_isready` alone reports ready during the init container's first
+      # bootstrap pass; naming the database and user makes it mean "ready for
+      # this application".
+      test: ["CMD-SHELL", "pg_isready -U radis -d radis -q"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+      start_period: 5s
+
+volumes:
+  pgdata:

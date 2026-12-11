@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Articles</title>
+<h1>Articles</h1>
+<ul>
+{% for article in articles %}
+  <li><a href="/article/{{ article.id }}">{{ article.title }}</a></li>
+{% endfor %}
+</ul>

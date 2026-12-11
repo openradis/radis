@@ -1,0 +1,231 @@
+{
+  "suite": "emission-vendor",
+  "spec": "delivery-profile v0.1, RFC 9875 (compatibility appendix)",
+  "cases": [
+    {
+      "id": "vendor-01-cloudflare-cache-tag-comma-joined",
+      "name": "Cloudflare Cache-Tag, comma-joined",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "article:42",
+          "site:blog"
+        ]
+      },
+      "compat": [
+        "CloudflareCacheTag"
+      ],
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"article:42\", \"site:blog\"",
+        "Cache-Tag": "article:42,site:blog"
+      }
+    },
+    {
+      "id": "vendor-02-fastly-surrogate-key-space-joined",
+      "name": "Fastly Surrogate-Key, space-joined",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "article:42",
+          "site:blog"
+        ]
+      },
+      "compat": [
+        "FastlySurrogateKey"
+      ],
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"article:42\", \"site:blog\"",
+        "Surrogate-Key": "article:42 site:blog"
+      }
+    },
+    {
+      "id": "vendor-03-varnish-xkey-space-joined",
+      "name": "Varnish xkey, space-joined",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "article:42",
+          "site:blog"
+        ]
+      },
+      "compat": [
+        "VarnishXkey"
+      ],
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"article:42\", \"site:blog\"",
+        "xkey": "article:42 site:blog"
+      }
+    },
+    {
+      "id": "vendor-04-all-three-vendor-profiles-requested-simultaneously",
+      "name": "all three vendor profiles requested simultaneously",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "article:42",
+          "site:blog"
+        ]
+      },
+      "compat": [
+        "CloudflareCacheTag",
+        "FastlySurrogateKey",
+        "VarnishXkey"
+      ],
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"article:42\", \"site:blog\"",
+        "Cache-Tag": "article:42,site:blog",
+        "Surrogate-Key": "article:42 site:blog",
+        "xkey": "article:42 site:blog"
+      }
+    },
+    {
+      "id": "vendor-05-comma-skipped-for-cache-tag",
+      "name": "group containing comma is skipped for Cache-Tag and xkey but present in Cache-Groups and Surrogate-Key",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "a,b",
+          "c"
+        ]
+      },
+      "compat": [
+        "CloudflareCacheTag",
+        "FastlySurrogateKey",
+        "VarnishXkey"
+      ],
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"a,b\", \"c\"",
+        "Cache-Tag": "c",
+        "Surrogate-Key": "a,b c",
+        "xkey": "c"
+      }
+    },
+    {
+      "id": "vendor-06-space-skipped-for-surrogate-key-xkey-and-cache-tag",
+      "name": "group containing space is skipped for Surrogate-Key, xkey, and Cache-Tag, but present in Cache-Groups",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "a b",
+          "c"
+        ]
+      },
+      "compat": [
+        "FastlySurrogateKey",
+        "VarnishXkey",
+        "CloudflareCacheTag"
+      ],
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"a b\", \"c\"",
+        "Surrogate-Key": "c",
+        "xkey": "c",
+        "Cache-Tag": "c"
+      }
+    },
+    {
+      "id": "vendor-08-space-unrepresentable-for-cloudflare-even-without-a-comma",
+      "name": "Cloudflare Cache-Tag skips a group containing a space even when it has no comma, because Cloudflare forbids spaces regardless of separator",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "a b",
+          "c"
+        ]
+      },
+      "compat": [
+        "CloudflareCacheTag"
+      ],
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"a b\", \"c\"",
+        "Cache-Tag": "c"
+      }
+    },
+    {
+      "id": "vendor-09-case-colliding-pair-still-emitted-verbatim-by-cache-tag",
+      "name": "two groups that differ only in case are still both emitted verbatim into Cache-Tag, because emission is best-effort and does not detect Cloudflare's case-folding collision",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "Product:42",
+          "product:42"
+        ]
+      },
+      "compat": [
+        "CloudflareCacheTag"
+      ],
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"Product:42\", \"product:42\"",
+        "Cache-Tag": "Product:42,product:42"
+      }
+    },
+    {
+      "id": "vendor-10-no-store-suppresses-cache-groups-and-all-vendor-headers",
+      "name": "no_store suppresses Cache-Groups and all vendor headers",
+      "policy": {
+        "cache": {
+          "audience": "public",
+          "no_store": true
+        },
+        "groups": [
+          "article:42",
+          "site:blog"
+        ]
+      },
+      "compat": [
+        "CloudflareCacheTag",
+        "FastlySurrogateKey",
+        "VarnishXkey"
+      ],
+      "expect": {
+        "Cache-Control": "no-store"
+      }
+    },
+    {
+      "id": "vendor-11-cloudflare-portable-namespace-rejects-uppercase-even-in-one-response",
+      "name": "strict Cloudflare portability rejects an uppercase group without needing its lowercase collision peer in the same response",
+      "policy": {
+        "cache": {
+          "audience": "public"
+        },
+        "groups": [
+          "Product:42"
+        ]
+      },
+      "compat": [
+        "CloudflareCacheTag"
+      ],
+      "compat_check": {
+        "CloudflareCacheTag": false
+      },
+      "expect": {
+        "Cache-Control": "public",
+        "Cache-Groups": "\"Product:42\"",
+        "Cache-Tag": "Product:42"
+      }
+    }
+  ]
+}
