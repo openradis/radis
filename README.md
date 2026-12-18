@@ -91,18 +91,21 @@ radis-http = "0.1"
 radis-tower = { version = "0.1", features = ["axum"] }
 ```
 
-The intended registry version of these crates is `0.1.0`. The manifest
-above requires that version to have actually been published; this source
-checkout does not establish registry availability. For a source build, use
-this repository directly —
+[radis-core](https://crates.io/crates/radis-core/0.1.0),
+[radis-http](https://crates.io/crates/radis-http/0.1.0) and
+[radis-tower](https://crates.io/crates/radis-tower/0.1.0) are available
+on crates.io at version `0.1.0`. To test a cache with `radis-check` or
+run the local demo, see the [installation guide](https://openradis.org/install.html).
+
+To build the same SDK release from Git, use these dependencies or clone
+the repository at `v0.1.0` and run the examples below.
 
 ```toml
-radis-core = { git = "https://github.com/openradis/radis" }
-radis-http = { git = "https://github.com/openradis/radis" }
-radis-tower = { git = "https://github.com/openradis/radis", features = ["axum"] }
+[dependencies]
+radis-core = { git = "https://github.com/openradis/radis", tag = "v0.1.0" }
+radis-http = { git = "https://github.com/openradis/radis", tag = "v0.1.0" }
+radis-tower = { git = "https://github.com/openradis/radis", tag = "v0.1.0", features = ["axum"] }
 ```
-
-— or clone it and run the examples below.
 
 ## Quickstart
 
@@ -249,8 +252,7 @@ In this repo: `radis-core`, `radis-http`, and `radis-tower` are a
 completed vertical slice — contract, codec, and Tower/Axum integration —
 covered by the conformance suite vendored in `conformance/`, and exercised
 end to end by two examples, including the Postgres durability slice above.
-`0.1.0` is the intended first registry release for all three crates; they
-version together. Check crates.io for actual availability.
+All three crates share the same release version.
 
 What completes the picture lives in the sibling repos: the reference edge
 and its enforced collapse and admission invariants
